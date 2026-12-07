@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" fill="none">
+  <rect width="960" height="540" fill="#0F172A"/>
+  <g stroke="#1E293B" stroke-width="1">
+    <path d="M0 60H960M0 120H960M0 180H960M0 240H960M0 300H960M0 360H960M0 420H960M0 480H960"/>
+    <path d="M80 0V540M160 0V540M240 0V540M320 0V540M400 0V540M480 0V540M560 0V540M640 0V540M720 0V540M800 0V540M880 0V540"/>
+  </g>
+  <!-- Tower Crane -->
+  <rect x="180" y="90" width="22" height="390" stroke="#F59E0B" stroke-width="2" fill="#1E293B"/>
+  <path d="M180 130L202 150M202 130L180 150M180 190L202 210M202 190L180 210M180 250L202 270M202 250L180 270" stroke="#F59E0B" stroke-width="1.5"/>
+  <line x1="90" y1="100" x2="640" y2="100" stroke="#F59E0B" stroke-width="3"/>
+  <line x1="191" y1="60" x2="600" y2="100" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="191" y1="60" x2="100" y2="100" stroke="#94A3B8" stroke-width="1.5"/>
+  <rect x="96" y="102" width="38" height="24" fill="#334155" stroke="#F59E0B" stroke-width="1.5"/>
+  <line x1="510" y1="100" x2="510" y2="210" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="475" y="210" width="70" height="16" fill="#F59E0B"/>
+  <!-- Steel Frame High-Rise -->
+  <rect x="360" y="160" width="320" height="320" fill="#1E293B" stroke="#475569" stroke-width="2"/>
+  <g stroke="#64748B" stroke-width="2">
+    <line x1="440" y1="160" x2="440" y2="480"/>
+    <line x1="520" y1="160" x2="520" y2="480"/>
+    <line x1="600" y1="160" x2="600" y2="480"/>
+    <line x1="360" y1="224" x2="680" y2="224"/>
+    <line x1="360" y1="288" x2="680" y2="288"/>
+    <line x1="360" y1="352" x2="680" y2="352"/>
+    <line x1="360" y1="416" x2="680" y2="416"/>
+  </g>
+  <!-- Braced Core -->
+  <path d="M440 224L520 288M520 224L440 288M440 288L520 352M520 288L440 352M440 352L520 416M520 352L440 416" stroke="#38BDF8" stroke-width="1.5" opacity="0.7"/>
+  <!-- Secondary Annex -->
+  <rect x="680" y="288" width="180" height="192" fill="#0F172A" stroke="#475569" stroke-width="2"/>
+  <line x1="740" y1="288" x2="740" y2="480" stroke="#334155" stroke-width="2"/>
+  <line x1="800" y1="288" x2="800" y2="480" stroke="#334155" stroke-width="2"/>
+  <line x1="680" y1="352" x2="860" y2="352" stroke="#334155" stroke-width="2"/>
+  <line x1="680" y1="416" x2="860" y2="416" stroke="#334155" stroke-width="2"/>
+  <!-- Ground Datum -->
+  <line x1="40" y1="480" x2="920" y2="480" stroke="#F59E0B" stroke-width="2"/>
+  <text x="56" y="46" fill="#94A3B8" font-family="monospace" font-size="13">ELEVATION // STRUCTURAL STEEL &amp; BRACED CORE // GRID A1-G8</text>
+  <text x="56" y="512" fill="#F59E0B" font-family="monospace" font-size="12">DATUM +0.00 FT // ACTIVE HOIST ZONE // OSHA COMPLIANT</text>
+</svg>
