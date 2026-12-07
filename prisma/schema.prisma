@@ -1,0 +1,381 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  MANAGER
+  ENGINEER
+  CLIENT
+}
+
+enum ProjectPhase {
+  PLANNING
+  PERMITTING
+  FOUNDATION
+  STRUCTURAL
+  MEP_FINISHING
+  HANDOVER
+  ON_HOLD
+}
+
+enum QuoteType {
+  INITIAL_BOQ
+  CHANGE_ORDER
+  MILESTONE_DRAW
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  name             String
+  passwordHash     String
+  role             Role      @default(CLIENT)
+  title            String?
+  phone            String?
+  emailVerified    Boolean   @default(false)
+  emailVerifyToken String?
+  resetToken       String?
+  resetTokenExp    DateTime?
+  isActive         Boolean   @default(true)
+  zoneId           String?
+  zone             RegionalZone? @relation(fields: [zoneId], references: [id])
+  organizationId   String?
+  organization     ClientOrganization? @relation(fields: [organizationId], references: [id])
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  sessions         Session[]
+  clientProjects   Project[]       @relation("ClientProjects")
+  engineerProjects Project[]       @relation("EngineerProjects")
+  managerProjects  Project[]       @relation("ManagerProjects")
+  phaseEvents      PhaseStageEvent[]
+  authoredRfis     Rfi[]           @relation("RfiAuthor")
+  assignedRfis     Rfi[]           @relation("RfiAssignee")
+  fieldLogs        DailyFieldLog[]
+  createdQuotes    Quote[]         @relation("QuoteCreator")
+  approvedQuotes   Quote[]         @relation("QuoteApprover")
+  punchTasks       PunchListTask[]
+  savedSites       SavedSite[]
+  notifications    Notification[]
+  tickets          SupportTicket[] @relation("TicketAuthor")
+  resolvedTickets  SupportTicket[] @relation("TicketResolver")
+  auditLogs        AuditLog[]
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model RegionalZone {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  region      String
+  budgetCap   Float
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  users         User[]
+  projects      Project[]
+  organizations ClientOrganization[]
+  subcontractors Subcontractor[]
+}
+
+model ClientOrganization {
+  id           String   @id @default(cuid())
+  name         String
+  industry     String
+  contactEmail String
+  contactPhone String
+  address      String
+  taxId        String
+  zoneId       String
+  zone         RegionalZone @relation(fields: [zoneId], references: [id])
+  createdAt    DateTime @default(now())
+
+  users    User[]
+  projects Project[]
+}
+
+model Subcontractor {
+  id               String   @id @default(cuid())
+  name             String
+  trade            String
+  licenseNumber    String   @unique
+  contactEmail     String
+  rating           Float    @default(4.5)
+  complianceStatus String   @default("VERIFIED")
+  isApproved       Boolean  @default(true)
+  zoneId           String
+  zone             RegionalZone @relation(fields: [zoneId], references: [id])
+  createdAt        DateTime @default(now())
+}
+
+model PlatformConfig {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String
+  updatedAt   DateTime @updatedAt
+}
+
+model Project {
+  id            String       @id @default(cuid())
+  code          String       @unique
+  title         String
+  description   String
+  sector        String
+  phase         ProjectPhase @default(PLANNING)
+  address       String
+  contractValue Float
+  budgetSpent   Float        @default(0)
+  retentionRate Float        @default(10)
+  progressPct   Int          @default(0)
+  startDate     DateTime
+  targetEndDate DateTime
+  isArchived    Boolean      @default(false)
+
+  zoneId        String
+  zone          RegionalZone       @relation(fields: [zoneId], references: [id])
+  clientId      String
+  client        User               @relation("ClientProjects", fields: [clientId], references: [id])
+  clientOrgId   String
+  clientOrg     ClientOrganization @relation(fields: [clientOrgId], references: [id])
+  engineerId    String
+  engineer      User               @relation("EngineerProjects", fields: [engineerId], references: [id])
+  managerId     String
+  manager       User               @relation("ManagerProjects", fields: [managerId], references: [id])
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  phaseEvents   PhaseStageEvent[]
+  rfis          Rfi[]
+  fieldLogs     DailyFieldLog[]
+  quotes        Quote[]
+  punchTasks    PunchListTask[]
+  savedSites    SavedSite[]
+  milestones    HandoverMilestone[]
+  tickets       SupportTicket[]
+}
+
+model PhaseStageEvent {
+  id        String        @id @default(cuid())
+  projectId String
+  project   Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  fromPhase ProjectPhase?
+  toPhase   ProjectPhase
+  notes     String
+  actorId   String
+  actor     User          @relation(fields: [actorId], references: [id])
+  createdAt DateTime      @default(now())
+}
+
+model Rfi {
+  id         String    @id @default(cuid())
+  projectId  String
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  code       String
+  subject    String
+  question   String
+  response   String?
+  priority   String    @default("MEDIUM")
+  status     String    @default("OPEN")
+  authorId   String
+  author     User      @relation("RfiAuthor", fields: [authorId], references: [id])
+  assigneeId String?
+  assignee   User?     @relation("RfiAssignee", fields: [assigneeId], references: [id])
+  dueDate    DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model DailyFieldLog {
+  id             String   @id @default(cuid())
+  projectId      String
+  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  logDate        DateTime @default(now())
+  weather        String
+  crewCount      Int
+  safetyScore    Int
+  incidentsCount Int      @default(0)
+  summary        String
+  hazardsNoted   String?
+  authorId       String
+  author         User     @relation(fields: [authorId], references: [id])
+  createdAt      DateTime @default(now())
+}
+
+model Quote {
+  id               String      @id @default(cuid())
+  projectId        String
+  project          Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  code             String      @unique
+  title            String
+  type             QuoteType   @default(INITIAL_BOQ)
+  status           QuoteStatus @default(DRAFT)
+  promoCode        String?
+  subtotal         Float
+  discountAmount   Float       @default(0)
+  taxRate          Float       @default(8.25)
+  taxAmount        Float       @default(0)
+  retentionAmount  Float       @default(0)
+  commissionAmount Float       @default(0)
+  totalAmount      Float
+  sandboxState     String      @default("NONE")
+  notes            String?
+  createdById      String
+  createdBy        User        @relation("QuoteCreator", fields: [createdById], references: [id])
+  approvedById     String?
+  approvedBy       User?       @relation("QuoteApprover", fields: [approvedById], references: [id])
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  lineItems QuoteLineItem[]
+}
+
+model QuoteLineItem {
+  id          String @id @default(cuid())
+  quoteId     String
+  quote       Quote  @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  category    String
+  description String
+  unit        String
+  quantity    Float
+  unitPrice   Float
+  lineTotal   Float
+  sortOrder   Int    @default(0)
+}
+
+model PromoCode {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  description String
+  discountPct Float
+  maxDiscount Float
+  minSubtotal Float     @default(0)
+  active      Boolean   @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model PunchListTask {
+  id         String    @id @default(cuid())
+  projectId  String
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title      String
+  location   String
+  trade      String
+  priority   String    @default("MEDIUM")
+  status     String    @default("OPEN")
+  assigneeId String?
+  assignee   User?     @relation(fields: [assigneeId], references: [id])
+  dueDate    DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model SavedSite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  label     String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, projectId])
+}
+
+model HandoverMilestone {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  category    String
+  dueDate     DateTime
+  status      String    @default("PENDING")
+  signOffBy   String?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   @default("INFO")
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model SupportTicket {
+  id              String   @id @default(cuid())
+  ticketNumber    String   @unique
+  userId          String
+  user            User     @relation("TicketAuthor", fields: [userId], references: [id])
+  projectId       String?
+  project         Project? @relation(fields: [projectId], references: [id])
+  subject         String
+  description     String
+  category        String   @default("GENERAL")
+  priority        String   @default("MEDIUM")
+  status          String   @default("OPEN")
+  resolutionNotes String?
+  resolvedById    String?
+  resolvedBy      User?    @relation("TicketResolver", fields: [resolvedById], references: [id])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  actorEmail String?
+  actorRole  String?
+  action     String
+  resource   String
+  resourceId String?
+  details    String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+}
+
+model DevOutbox {
+  id        String   @id @default(cuid())
+  toEmail   String
+  subject   String
+  body      String
+  type      String
+  token     String?
+  createdAt DateTime @default(now())
+}
